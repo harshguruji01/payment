@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Status — GuruAI by HarshGuruJi</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <style>
+    :root { --bg:#070911; --card:#0f1424; --border:rgba(148,163,184,0.18); --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#34d399; --red:#f87171; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); }
+    .card { width:100%; max-width:540px; background:var(--card); border:1px solid var(--border); border-radius:22px; padding:28px; }
+    .pill { display:inline-block; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(56,189,248,0.14); color:var(--accent); margin-bottom:12px; }
+    .pill.approved { background:rgba(52,211,153,0.16); color:var(--green); }
+    .pill.rejected { background:rgba(248,113,113,0.16); color:var(--red); }
+    h1 { margin:0 0 8px; font-size:1.5rem; }
+    p { margin:0 0 14px; color:var(--muted); font-size:0.95rem; }
+    .box { background:rgba(2,6,23,0.6); border:1px solid var(--border); border-radius:14px; padding:16px; margin:16px 0; font-size:0.9rem; }
+    .row { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.1); }
+    .row:last-child { border-bottom:none; }
+    .btn { display:inline-block; width:100%; text-align:center; padding:13px 18px; border-radius:12px; font-weight:700; text-decoration:none; background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="pill" id="statusPill">CHECKING STATUS...</span>
+    <h1 id="statusTitle">PAYMENT VERIFICATION IN PROGRESS</h1>
+    <p id="statusDesc">Checking your transaction verification status with GuruAI servers...</p>
+    <div class="box">
+      <div class="row"><span>Order ID</span><strong id="stOrderId">—</strong></div>
+      <div class="row"><span>Plan</span><strong id="stPlan">—</strong></div>
+      <div class="row"><span>Status</span><strong id="stState">UNDER REVIEW</strong></div>
+    </div>
+    <a href="https://ai.webguruji.online/" id="launchBtn" class="btn" style="display:none;">LAUNCH GURUAI →</a>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('orderId') || '';
+    const email = params.get('email') || '';
+    document.getElementById('stOrderId').textContent = orderId || 'N/A';
+
+    async function poll() {
+      if (!orderId) return;
+      try {
+        const url = `https://ai.webguruji.online/api/payment/status?orderId=${encodeURIComponent(orderId)}&email=${encodeURIComponent(email)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.success || !data.order) return;
+
+        const st = (data.order.status || 'under_review').toUpperCase();
+        document.getElementById('stPlan').textContent = data.order.plan_id || 'GuruAI Plan';
+        document.getElementById('stState').textContent = st;
+
+        const pill = document.getElementById('statusPill');
+        const title = document.getElementById('statusTitle');
+        const desc = document.getElementById('statusDesc');
+        const btn = document.getElementById('launchBtn');
+
+        if (data.order.status === 'paid') {
+          pill.className = 'pill approved';
+          pill.textContent = 'APPROVED';
+          title.textContent = 'PAYMENT SUCCESSFUL!';
+          desc.textContent = 'Your GuruAI premium plan is now active and your purchased AI model has been unlocked.';
+          btn.style.display = 'block';
+        } else if (data.order.status === 'rejected') {
+          pill.className = 'pill rejected';
+          pill.textContent = 'REJECTED';
+          title.textContent = 'PAYMENT VERIFICATION REJECTED';
+          desc.textContent = 'Your transaction could not be verified. Contact info@webguruji.online for assistance.';
+        } else {
+          pill.className = 'pill';
+          pill.textContent = st;
+          title.textContent = 'PAYMENT VERIFICATION IN PROGRESS';
+          desc.textContent = 'Your transaction reference has been submitted and is under manual review.';
+        }
+      } catch (e) {}
+    }
+
+    poll();
+    setInterval(poll, 8000);
+  </script>
+</body>
+</html>
