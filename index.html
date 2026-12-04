@@ -253,22 +253,47 @@
       <!-- Active Payment Area -->
       <div id="paymentActiveBox" class="space-y-4">
         
+        <!-- 3 Fixed Official Plans Selector -->
+        <div class="grid grid-cols-3 gap-2" id="planSelectorGrid" role="radiogroup" aria-label="Select Fixed Plan">
+          <button type="button" onclick="selectFixedPlan('basic')" id="planBtn-basic"
+            class="p-2.5 rounded-2xl bg-indigo-500/20 border-2 border-indigo-400 text-center transition">
+            <div class="text-[11px] font-bold text-white">Basic Plan</div>
+            <div class="text-sm font-black text-amber-300 font-mono">₹399</div>
+          </button>
+          <button type="button" onclick="selectFixedPlan('standard')" id="planBtn-standard"
+            class="p-2.5 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-600 text-center transition">
+            <div class="text-[11px] font-bold text-white">Standard Plan</div>
+            <div class="text-sm font-black text-amber-300 font-mono">₹699</div>
+          </button>
+          <button type="button" onclick="selectFixedPlan('premium')" id="planBtn-premium"
+            class="p-2.5 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-600 text-center transition">
+            <div class="text-[11px] font-bold text-white">Premium Plan</div>
+            <div class="text-sm font-black text-amber-300 font-mono">₹999</div>
+          </button>
+        </div>
+
         <!-- Holographic QR Scanner Frame -->
-        <div class="relative mx-auto p-3 rounded-2xl bg-white/95 ring-2 ring-indigo-500/40 shadow-xl max-w-[240px] text-center overflow-hidden">
+        <div class="relative mx-auto p-3 rounded-2xl bg-white/95 ring-2 ring-indigo-500/40 shadow-xl max-w-[250px] text-center overflow-hidden">
           <div class="scan-beam"></div>
           <span class="absolute top-1 left-1 w-4 h-4 border-t-2 border-l-2 border-indigo-600"></span>
           <span class="absolute top-1 right-1 w-4 h-4 border-t-2 border-r-2 border-indigo-600"></span>
           <span class="absolute bottom-1 left-1 w-4 h-4 border-b-2 border-l-2 border-indigo-600"></span>
           <span class="absolute bottom-1 right-1 w-4 h-4 border-b-2 border-r-2 border-indigo-600"></span>
-          <img id="upiQrImage" src="" alt="HarshGuruJi UPI QR Code" class="w-48 h-48 sm:w-52 sm:h-52 mx-auto object-contain" />
-          <div class="mt-1 text-[10px] font-mono font-bold text-slate-700 tracking-wider">SCAN WITH ANY UPI APP</div>
+          <img id="upiQrImage" src="qr/399.png" alt="HarshGuruJi UPI QR Code" class="w-48 h-48 sm:w-52 sm:h-52 mx-auto object-contain" />
+          <div id="qrPlanLabel" class="mt-1.5 text-xs font-mono font-black text-slate-900 tracking-wide">Basic Plan — ₹399</div>
+          <div class="mt-0.5 text-[10px] font-mono font-bold text-slate-600 tracking-wider">SCAN WITH ANY UPI APP</div>
         </div>
 
-        <!-- 1-Tap Mobile Intent Buttons -->
+        <!-- 1-Tap Default UPI & App Intent Buttons -->
         <div class="space-y-2">
+          <a id="intentDefaultUpi" href="#"
+            class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:opacity-95 text-white font-heading font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 transition">
+            <span>⚡</span>
+            <span id="defaultUpiBtnLabel">Pay ₹399 with Default UPI App</span>
+          </a>
           <div class="flex items-center gap-2 text-[10px] text-slate-400 justify-center uppercase font-mono">
             <span class="h-px flex-1 bg-slate-800"></span>
-            <span>Or Pay With Mobile App</span>
+            <span>Or Choose UPI App</span>
             <span class="h-px flex-1 bg-slate-800"></span>
           </div>
           <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
@@ -295,7 +320,7 @@
         <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-950/80 border border-slate-800">
           <div class="min-w-0">
             <span class="text-[10px] text-slate-400 block font-mono">Merchant UPI ID:</span>
-            <span id="upiIdDisplay" class="font-mono text-xs sm:text-sm font-bold text-amber-300 truncate block">Awaiting Setup</span>
+            <span id="upiIdDisplay" class="font-mono text-xs sm:text-sm font-bold text-amber-300 truncate block">7525912141@fam</span>
           </div>
           <button type="button" onclick="copyUpiId()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition flex-shrink-0 flex items-center gap-1">
             <span>📋</span> <span id="copyUpiText">Copy</span>
@@ -396,7 +421,7 @@
   <script>
     let activePaymentConfig = {
       maintenance: false,
-      upi_id: '',
+      upi_id: '7525912141@fam',
       backup_upi: '',
       backup_upi2: '',
       daily_limit: 50000,
@@ -647,91 +672,106 @@
       }
     }
 
-    function renderInvoice(record) {
-      const msg = record.message || '';
-      let model = 'Guru-Flash 1.3';
-      let inr = 399;
-      let usd = 'Starter Plan';
-      let context = '64K Tokens (Thinking Bolt)';
+    const FIXED_PLANS = {
+      basic:    { key: 'basic',    name: 'Basic Plan',    price: 399, model: 'Guru-Flash 1.3', context: '64K Tokens (Thinking Bolt)', qr: 'qr/399.png' },
+      standard: { key: 'standard', name: 'Standard Plan', price: 699, model: 'Guru-Argon 1.4', context: '175K Tokens (Deep Math)',    qr: 'qr/699.png' },
+      premium:  { key: 'premium',  name: 'Premium Plan',  price: 999, model: 'Guru-Argon 1.5', context: '325K Tokens (1T Vision)',    qr: 'qr/999.png' }
+    };
 
-      if (msg.includes('Guru-Argon 1.5') || msg.includes('$25') || msg.includes('2099') || msg.includes('Grandmaster') || msg.includes('Power')) {
-        model = 'Guru-Argon 1.5';
-        inr = 2099;
-        usd = 'Grandmaster Plan';
-        context = '325K Tokens (1T Vision)';
-      } else if (msg.includes('Guru-Argon 1.4') || msg.includes('$15') || msg.includes('1299') || msg.includes('Scholar')) {
-        model = 'Guru-Argon 1.4';
-        inr = 1299;
-        usd = 'Power Scholar';
-        context = '175K Tokens (Deep Math)';
-      } else if (msg.includes('Guru-Flash 1.3') || msg.includes('$5') || msg.includes('399') || msg.includes('Starter')) {
-        model = 'Guru-Flash 1.3';
-        inr = 399;
-        usd = 'Starter Plan';
-        context = '64K Tokens (Thinking Bolt)';
-      }
+    let currentPlanKey = 'basic';
+    let currentClientRecord = null;
 
-      const clientName = record.name || record.email.split('@')[0];
-      document.getElementById('clientGreeting').textContent = `Welcome, ${clientName}!`;
-      document.getElementById('requestedModelBadge').textContent = model;
-      document.getElementById('planPriceInr').textContent = `₹${inr.toLocaleString('en-IN')}`;
-      document.getElementById('planPriceUsd').textContent = `(${usd})`;
-      document.getElementById('planContextSummary').textContent = context;
+    function applyPlanSelection(planKey) {
+      const plan = FIXED_PLANS[planKey] || FIXED_PLANS.basic;
+      currentPlanKey = plan.key;
 
-      // Generate Unique Order Reference
+      ['basic', 'standard', 'premium'].forEach((k) => {
+        const btn = document.getElementById(`planBtn-${k}`);
+        if (!btn) return;
+        if (k === plan.key) {
+          btn.className = 'p-2.5 rounded-2xl bg-indigo-500/20 border-2 border-indigo-400 text-center transition';
+        } else {
+          btn.className = 'p-2.5 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-600 text-center transition';
+        }
+      });
+
+      document.getElementById('requestedModelBadge').textContent = plan.model;
+      document.getElementById('planPriceInr').textContent = `₹${plan.price.toLocaleString('en-IN')}`;
+      document.getElementById('planPriceUsd').textContent = `(${plan.name})`;
+      document.getElementById('planContextSummary').textContent = plan.context;
+
+      const qrLabel = document.getElementById('qrPlanLabel');
+      if (qrLabel) qrLabel.textContent = `${plan.name} — ₹${plan.price}`;
+
+      const defaultBtnLabel = document.getElementById('defaultUpiBtnLabel');
+      if (defaultBtnLabel) defaultBtnLabel.textContent = `Pay ₹${plan.price} with Default UPI App`;
+
       currentOrderNo = 'ORD' + Math.random().toString(36).substring(2, 9).toUpperCase() + Date.now().toString(36).slice(-5).toUpperCase();
       const orderEl = document.getElementById('orderIdBadge');
       if (orderEl) orderEl.textContent = currentOrderNo;
 
-      // Start 15-Minute Countdown Timer
       startPaymentCountdown(15 * 60);
 
-      // Build dynamic UPI QR code & App Intent with transaction reference and locked exact amount
-      const targetUpiId = activePaymentConfig?.upi_id || '';
-      if (targetUpiId) {
-        const upiString = `upi://pay?pa=${encodeURIComponent(targetUpiId)}&pn=HarshGuruJi&am=${inr}&cu=INR&tr=${currentOrderNo}&tn=GuruAI_${encodeURIComponent(model.replace(/ /g, '_'))}`;
-        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(upiString)}&margin=10`;
+      const targetUpiId = activePaymentConfig?.upi_id || '7525912141@fam';
+      const upiString = `upi://pay?pa=${encodeURIComponent(targetUpiId)}&pn=HarshGuruJi&am=${plan.price}&cu=INR&tr=${currentOrderNo}&tn=${encodeURIComponent(plan.name + ' - ' + plan.model)}`;
 
-        const qrEl = document.getElementById('upiQrImage'); if (qrEl) qrEl.src = qrApiUrl;
-        const upiIdTextEl = document.getElementById('upiIdDisplay'); if (upiIdTextEl) upiIdTextEl.textContent = targetUpiId;
+      const qrEl = document.getElementById('upiQrImage');
+      if (qrEl) qrEl.src = plan.qr;
 
-        // Mobile Intent Deep Links
-        const intentGPay = document.getElementById('intentGPay');
-        if (intentGPay) intentGPay.href = upiString.replace('upi://pay', 'tez://upi/pay');
-        const intentPhonePe = document.getElementById('intentPhonePe');
-        if (intentPhonePe) intentPhonePe.href = upiString.replace('upi://pay', 'phonepe://pay');
-        const intentPaytm = document.getElementById('intentPaytm');
-        if (intentPaytm) intentPaytm.href = upiString.replace('upi://pay', 'paytmmp://pay');
-        const intentBhim = document.getElementById('intentBhim');
-        if (intentBhim) intentBhim.href = upiString;
-      } else {
-        const upiIdTextEl = document.getElementById('upiIdDisplay'); if (upiIdTextEl) upiIdTextEl.textContent = 'Awaiting Setup on Render';
+      const upiIdTextEl = document.getElementById('upiIdDisplay');
+      if (upiIdTextEl) upiIdTextEl.textContent = targetUpiId;
+
+      const intentDefault = document.getElementById('intentDefaultUpi');
+      if (intentDefault) intentDefault.href = upiString;
+      const intentGPay = document.getElementById('intentGPay');
+      if (intentGPay) intentGPay.href = upiString.replace('upi://pay', 'tez://upi/pay');
+      const intentPhonePe = document.getElementById('intentPhonePe');
+      if (intentPhonePe) intentPhonePe.href = upiString.replace('upi://pay', 'phonepe://pay');
+      const intentPaytm = document.getElementById('intentPaytm');
+      if (intentPaytm) intentPaytm.href = upiString.replace('upi://pay', 'paytmmp://pay');
+      const intentBhim = document.getElementById('intentBhim');
+      if (intentBhim) intentBhim.href = upiString;
+
+      if (currentClientRecord) {
+        const clientName = currentClientRecord.name || currentClientRecord.email.split('@')[0];
+        initGatewayOrder(plan.price, plan.model, clientName, currentClientRecord.email).then(gwOrder => {
+          if (gwOrder) {
+            currentOrderNo = gwOrder.order_id;
+            const orderBadge = document.getElementById('orderIdBadge');
+            if (orderBadge) orderBadge.textContent = currentOrderNo;
+            if (gwOrder.upi_intent) {
+              const gwIntent = gwOrder.upi_intent;
+              if (intentDefault) intentDefault.href = gwIntent;
+              if (intentGPay) intentGPay.href = gwIntent.replace('upi://pay', 'tez://upi/pay');
+              if (intentPhonePe) intentPhonePe.href = gwIntent.replace('upi://pay', 'phonepe://pay');
+              if (intentPaytm) intentPaytm.href = gwIntent.replace('upi://pay', 'paytmmp://pay');
+              if (intentBhim) intentBhim.href = gwIntent;
+            }
+            startGatewayPolling(gwOrder.order_id, currentClientRecord.email, plan.model, plan.price);
+          }
+        });
+      }
+    }
+
+    function selectFixedPlan(planKey) {
+      applyPlanSelection(planKey);
+    }
+
+    function renderInvoice(record) {
+      currentClientRecord = record;
+      const msg = (record.message || '').toLowerCase();
+      let detectedKey = 'basic';
+      if (msg.includes('guru-argon 1.5') || msg.includes('999') || msg.includes('premium') || msg.includes('grandmaster')) {
+        detectedKey = 'premium';
+      } else if (msg.includes('guru-argon 1.4') || msg.includes('699') || msg.includes('standard') || msg.includes('scholar')) {
+        detectedKey = 'standard';
       }
 
-      // Phase 2: Attempt Gateway API Order Creation (with seamless local fallback)
-      initGatewayOrder(inr, model, clientName, record.email).then(gwOrder => {
-        if (gwOrder) {
-          currentOrderNo = gwOrder.order_id;
-          const orderEl = document.getElementById('orderIdBadge');
-          if (orderEl) orderEl.textContent = currentOrderNo;
-          if (gwOrder.upi_intent) {
-            const gwIntent = gwOrder.upi_intent;
-            const intentGPay = document.getElementById('intentGPay');
-            const intentPhonePe = document.getElementById('intentPhonePe');
-            const intentPaytm = document.getElementById('intentPaytm');
-            const intentBhim = document.getElementById('intentBhim');
-            const qrEl = document.getElementById('upiQrImage');
-            if (intentGPay) intentGPay.href = gwIntent.replace('upi://pay', 'tez://upi/pay');
-            if (intentPhonePe) intentPhonePe.href = gwIntent.replace('upi://pay', 'phonepe://pay');
-            if (intentPaytm) intentPaytm.href = gwIntent.replace('upi://pay', 'paytmmp://pay');
-            if (intentBhim) intentBhim.href = gwIntent;
-            if (qrEl) qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(gwIntent)}&margin=10`;
-          }
-          startGatewayPolling(gwOrder.order_id, record.email, model, inr);
-        }
-      });
+      const clientName = record.name || record.email.split('@')[0];
+      document.getElementById('clientGreeting').textContent = `Welcome, ${clientName}!`;
 
-      // Show Step 2
+      applyPlanSelection(detectedKey);
+
       document.getElementById('step1Card').classList.add('hidden');
       document.getElementById('step2Card').classList.remove('hidden');
     }
