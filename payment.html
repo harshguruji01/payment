@@ -831,12 +831,17 @@
 
     function renderInvoice(record) {
       currentClientRecord = record;
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlPlan = (urlParams.get('plan') || '').toLowerCase();
+      const urlAmt = Number(urlParams.get('amount') || 0);
       const msg = (record.message || '').toLowerCase();
       let detectedKey = 'basic';
-      if (msg.includes('guru-argon 1.5') || msg.includes('999') || msg.includes('premium') || msg.includes('grandmaster')) {
+      if (urlPlan.includes('1.5') || urlAmt === 999 || msg.includes('guru-argon 1.5') || msg.includes('999') || msg.includes('premium') || msg.includes('grandmaster')) {
         detectedKey = 'premium';
-      } else if (msg.includes('guru-argon 1.4') || msg.includes('699') || msg.includes('standard') || msg.includes('scholar')) {
+      } else if (urlPlan.includes('1.4') || urlAmt === 699 || msg.includes('guru-argon 1.4') || msg.includes('699') || msg.includes('standard') || msg.includes('scholar')) {
         detectedKey = 'standard';
+      } else if (urlPlan.includes('1.3') || urlAmt === 399) {
+        detectedKey = 'basic';
       }
 
       const clientName = record.name || record.email.split('@')[0];
@@ -994,8 +999,7 @@
       HarshGuruJi Official Payment Desk · info@webguruji.online
     </div>
   </div>
-   <script src="/maintenance-guard.js" defer></script>
-</body>
+ </body>
  </html>`;
 
           fetch('https://api.mail.hostinger.com/api/v1/mailboxes/AC955bc6c100d79999a2c5613002ee/send', {
@@ -1176,7 +1180,6 @@
       Sent automatically by HarshGuruJi Payment Gateway from info@webguruji.online to contact@webguruji.online
     </div>
   </div>
-  <script src="/maintenance-guard.js" defer></script>
 </body>
 </html>`;
 
@@ -1224,16 +1227,14 @@
       const isMaint = await checkPaymentGatewayConfig();
       if (isMaint) return;
       const urlParams = new URLSearchParams(window.location.search);
-      const emailParam = urlParams.get('email');
-      const tokenParam = urlParams.get('token');
-      if (emailParam && tokenParam) {
+      const emailParam = (urlParams.get('email') || '').trim();
+      const tokenParam = (urlParams.get('token') || '').trim();
+      const orderIdParam = (urlParams.get('orderId') || '').trim();
+      if (emailParam && (tokenParam || orderIdParam)) {
         const emailInput = document.getElementById('claimEmailInput');
         if (emailInput) {
           emailInput.value = emailParam;
-          setTimeout(() => {
-            const form = document.getElementById('claimEmailForm');
-            if (form) verifyClaimEmail(new Event('submit'));
-          }, 300);
+          verifyEmailAddress(emailParam);
         }
       }
     });
