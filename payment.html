@@ -1113,6 +1113,25 @@
 
             document.getElementById('successModelName').textContent = targetModel;
             document.getElementById('step3Success').classList.remove('hidden');
+
+            try {
+              const mailFlag = 'hg_plan_mail_' + cleanEmail + '_' + modelKey;
+              if (!sessionStorage.getItem(mailFlag)) {
+                sessionStorage.setItem(mailFlag, '1');
+                fetch('https://ai.webguruji.online/api/mail/send', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    type: 'ai_upgrade_approved',
+                    to: cleanEmail,
+                    name: cleanEmail.split('@')[0],
+                    planName: targetModel,
+                    chatLimit: row.max_requests || 150,
+                    contextLimit: row.context_limit || 64000
+                  })
+                }).catch(() => {});
+              }
+            } catch (e) {}
           }
         } catch (e) {}
       }, 4000);
