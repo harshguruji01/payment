@@ -9,7 +9,34 @@
   <style id="hgGuardStyle">html.hg-direct-blocked body { display: none !important; }</style>
   <script>
     (function() {
-      var BUY_PLANS_URL = 'https://ai.webguruji.online/buy_plans/';
+      function isSafePaymentReturn(urlStr) {
+        if (!urlStr) return false;
+        try {
+          var u = new URL(urlStr, window.location.origin);
+          var h = u.hostname.toLowerCase();
+          return (h === 'webguruji.online' || h.endsWith('.webguruji.online')) && h !== 'payment.webguruji.online';
+        } catch (e) { return false; }
+      }
+
+      function getCustomPaymentRedirect() {
+        try {
+          var p = new URLSearchParams(window.location.search);
+          var cand = p.get('redirect') || p.get('return_to') || p.get('returnUrl') || '';
+          if (cand) { try { cand = decodeURIComponent(cand); } catch (e) {} }
+          if (isSafePaymentReturn(cand)) {
+            try { sessionStorage.setItem('hg_payment_redirect', cand); } catch (e) {}
+            return cand;
+          }
+          var ss = '';
+          try { ss = sessionStorage.getItem('hg_payment_redirect') || ''; } catch (e) {}
+          if (isSafePaymentReturn(ss)) return ss;
+          if (document.referrer && isSafePaymentReturn(document.referrer)) return document.referrer;
+        } catch (e) {}
+        return 'https://ai.webguruji.online/buy_plans/';
+      }
+
+      var BUY_PLANS_URL = getCustomPaymentRedirect();
+      window.__HG_PAYMENT_REDIRECT__ = BUY_PLANS_URL;
 
       function generatePaymentToken(emailStr) {
         if (!emailStr) return '';
@@ -161,11 +188,24 @@
         </div>
       </div>
 
-      <!-- Right Secure SSL Badge Only (No Navigation Buttons) -->
-      <div class="flex items-center gap-2 text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-full">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>256-Bit SSL Secured Gateway</span>
+      <!-- Right Custom Return + Secure SSL Badge -->
+      <div class="flex items-center gap-2.5">
+        <a id="hg-payment-back-btn" href="https://ai.webguruji.online/buy_plans/"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-full transition-colors">
+          <span>&larr;</span>
+          <span>Back to Page</span>
+        </a>
+        <div class="flex items-center gap-2 text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>256-Bit SSL Secured Gateway</span>
+        </div>
       </div>
+      <script>
+        (function(){
+          var b = document.getElementById('hg-payment-back-btn');
+          if (b && window.__HG_PAYMENT_REDIRECT__) b.href = window.__HG_PAYMENT_REDIRECT__;
+        })();
+      </script>
     </div>
   </header>
 
