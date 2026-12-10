@@ -122,6 +122,7 @@
 
   <!-- Supabase Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="js/supabase-head.js"></script>
 
   <style>
@@ -335,6 +336,13 @@
             <div class="text-sm font-black text-amber-300 font-mono">₹999</div>
           </button>
         </div>
+
+        <!-- Instant Razorpay Checkout (Auto-Verify & Unlock) -->
+        <button type="button" id="razorpayInstantBtn" onclick="startRazorpayPlanCheckout()"
+          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:opacity-95 text-slate-950 font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition">
+          <span>⚡</span>
+          <span>Pay Instantly via Razorpay (Auto-Verify &amp; Unlock)</span>
+        </button>
 
         <!-- Holographic QR Scanner Frame -->
         <div class="relative mx-auto p-3 rounded-2xl bg-white/95 ring-2 ring-indigo-500/40 shadow-xl max-w-[250px] text-center overflow-hidden">
@@ -1242,6 +1250,84 @@
       }
     }
       // Auto-fill and auto-verify from authorized email link
+    window.startRazorpayPlanCheckout = async function () {
+      const btn = document.getElementById('razorpayInstantBtn');
+      const emailInput = document.getElementById('claimEmailInput');
+      let userEmail = (emailInput && emailInput.value ? emailInput.value.trim() : '') || '';
+      let userId = null;
+
+      try {
+        if (window.supabaseClient && window.supabaseClient.auth) {
+          const { data } = await window.supabaseClient.auth.getSession();
+          if (data && data.session && data.session.user) {
+            userId = data.session.user.id;
+            if (!userEmail) userEmail = data.session.user.email || '';
+          }
+        }
+      } catch (_) {}
+
+      const planId = (window.currentSelectedPlanKey || new URLSearchParams(window.location.search).get('plan') || 'basic').toLowerCase();
+      if (!window.Razorpay) {
+        alert('Razorpay Checkout SDK is still loading. Please try again in a moment.');
+        return;
+      }
+
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳</span><span>Creating Secure Order...</span>'; }
+
+      try {
+        const fnBase = 'https://wumdbpyhpblvgjttsbpv.supabase.co/functions/v1';
+        const anonKey = window.SUPABASE_ANON_KEY || '';
+        const orderRes = await fetch(`${fnBase}/razorpay-create-order`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+          body: JSON.stringify({ purpose: 'plan', plan_id: planId, user_email: userEmail, user_id: userId }),
+        });
+        const order = await orderRes.json();
+        if (!orderRes.ok || !order.order_id) {
+          throw new Error(order.error || 'Could not initialize Razorpay order');
+        }
+
+        const rzp = new window.Razorpay({
+          key: order.key_id,
+          amount: order.amount_paise,
+          currency: order.currency || 'INR',
+          name: 'HarshGuruJi AI',
+          description: `Unlock ${planId.toUpperCase()} Plan (Auto-Verify)`,
+          order_id: order.order_id,
+          prefill: { email: userEmail || undefined },
+          theme: { color: '#775BFF' },
+          handler: async function (response) {
+            try {
+              const vRes = await fetch(`${fnBase}/razorpay-verify-payment`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+                body: JSON.stringify(response),
+              });
+              const vData = await vRes.json();
+              if (vRes.ok && vData.verified) {
+                alert('✅ Payment Verified! Your AI Plan is now unlocked.');
+                window.location.href = 'https://ai.webguruji.online/';
+              } else {
+                alert('Verification notice: ' + (vData.error || 'Webhook will confirm shortly.'));
+              }
+            } catch (e) {
+              alert('Verification check failed: ' + e.message);
+            }
+          },
+          modal: {
+            ondismiss: function () {
+              if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+            },
+          },
+        });
+        rzp.open();
+      } catch (err) {
+        alert(err.message || 'Razorpay checkout unavailable.');
+        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+      }
+    };
+
     window.addEventListener('DOMContentLoaded', async () => {
       const isMaint = await checkPaymentGatewayConfig();
       if (isMaint) return;
