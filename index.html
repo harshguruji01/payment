@@ -384,7 +384,7 @@
         <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-950/80 border border-slate-800">
           <div class="min-w-0">
             <span class="text-[10px] text-slate-400 block font-mono">Merchant UPI ID:</span>
-            <span id="upiIdDisplay" class="font-mono text-xs sm:text-sm font-bold text-amber-300 truncate block">7525912141@fam</span>
+            <span id="upiIdDisplay" class="font-mono text-xs sm:text-sm font-bold text-amber-300 truncate block">9839780675@fam</span>
           </div>
           <button type="button" onclick="copyUpiId()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition flex-shrink-0 flex items-center gap-1">
             <span>📋</span> <span id="copyUpiText">Copy</span>
@@ -485,7 +485,7 @@
   <script>
     let activePaymentConfig = {
       maintenance: false,
-      upi_id: '7525912141@fam',
+      upi_id: '9839780675@fam',
       backup_upi: '',
       backup_upi2: '',
       daily_limit: 50000,
@@ -784,7 +784,7 @@
 
       startPaymentCountdown(15 * 60);
 
-      const targetUpiId = activePaymentConfig?.upi_id || '7525912141@fam';
+      const targetUpiId = activePaymentConfig?.upi_id || '9839780675@fam';
       const upiString = `upi://pay?pa=${encodeURIComponent(targetUpiId)}&pn=HarshGuruJi&am=${plan.price}&cu=INR&tr=${currentOrderNo}&tn=${encodeURIComponent(plan.name + ' - ' + plan.model)}`;
 
       const qrEl = document.getElementById('upiQrImage');
