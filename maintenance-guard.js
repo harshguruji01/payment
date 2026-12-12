@@ -9,6 +9,14 @@
   var SUPABASE_KEY = 'sb_publishable_xLqKY9N62MXb6ELG-5trig_RlJs_n-l';
   var STORAGE_KEY = 'hg_page_maintenance';
 
+  // Scheduled 20-hour upgrade shutdown (until 2026-12-13T10:04:30+05:30)
+  var SCHEDULED_SHUTDOWN = {
+    shutdown_until: 1797136470000,
+    title: 'System Upgrading',
+    subtitle: 'Upgrading in Progress',
+    description: 'payment.webguruji.online is temporarily shut down for scheduled upgrades. We will be back online shortly.'
+  };
+
   function getCachedMap() {
     try {
       var m = document.cookie.match(/(?:^|;\s*)hg_page_maintenance=([^;]+)/);
@@ -50,15 +58,19 @@
     overlay.id = 'hg-maintenance-overlay';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0a0e0b;color:#e7eee9;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;text-align:center;';
 
+    var title = entry.title || 'Page Under Maintenance';
+    var subtitle = entry.subtitle || 'Page need to Update!';
+    var description = entry.description || 'This page has been temporarily paused by HarshGuruJi Administration for scheduled updates. Please check back shortly.';
+
     overlay.innerHTML =
       '<div style="max-width:520px;width:100%;background:#172019;border:1px solid #243029;border-radius:24px;padding:36px 28px;box-shadow:0 24px 60px rgba(0,0,0,0.75);">' +
         '<div style="width:64px;height:64px;margin:0 auto 18px;border-radius:18px;background:rgba(240,176,16,0.14);border:1px solid rgba(240,176,16,0.35);display:flex;align-items:center;justify-content:center;font-size:2rem;">🚧</div>' +
-        '<h1 style="margin:0 0 10px;font-size:1.55rem;font-weight:800;color:#f1f8f3;">Page Under Maintenance</h1>' +
-        '<p style="margin:0 0 18px;font-size:0.95rem;color:#f0b45a;font-weight:700;">Page need to Update!</p>' +
-        '<p style="margin:0 0 22px;font-size:0.86rem;color:#9ba69f;line-height:1.6;">This page has been temporarily paused by HarshGuruJi Administration for scheduled updates. Please check back shortly.</p>' +
+        '<h1 style="margin:0 0 10px;font-size:1.55rem;font-weight:800;color:#f1f8f3;">' + title + '</h1>' +
+        '<p style="margin:0 0 18px;font-size:0.95rem;color:#f0b45a;font-weight:700;">' + subtitle + '</p>' +
+        '<p style="margin:0 0 22px;font-size:0.86rem;color:#9ba69f;line-height:1.6;">' + description + '</p>' +
         '<div style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:#111712;border:1px solid #243029;font-size:0.84rem;font-weight:700;color:#e7eee9;">' +
           '<span>⏳ Restoring in:</span>' +
-          '<span id="hg-maint-countdown" style="font-family:JetBrains Mono,monospace;color:#1F9E8F;">24:00:00</span>' +
+          '<span id="hg-maint-countdown" style="font-family:JetBrains Mono,monospace;color:#1F9E8F;">20:00:00</span>' +
         '</div>' +
       '</div>';
 
@@ -92,6 +104,12 @@
   // Never block admin.webguruji.online itself
   var curHost = (window.location.hostname || '').toLowerCase();
   if (curHost === 'admin.webguruji.online') return;
+
+  // 0. Scheduled shutdown check
+  if (SCHEDULED_SHUTDOWN && Number(SCHEDULED_SHUTDOWN.shutdown_until) > Date.now()) {
+    renderMaintenanceOverlay(SCHEDULED_SHUTDOWN);
+    return;
+  }
 
   // 1. Instant local/cookie check
   var localEntry = matchShutdownEntry(getCachedMap());
